@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tony Wu · 个人主页</title>
+<meta name="description" content="Tony Wu 的个人主页：开源项目与 AI 玩具项目清单。">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<header class="topbar">
+ <div class="topbar-inner">
+  <a class="brand" href="#top">
+    <span class="brand-mark">T</span>
+    <span class="brand-name">tonyWu0322</span>
+  </a>
+  <nav>
+    <a href="#projects">项目</a>
+    <a href="#lab">实验</a>
+    <a href="#about">关于</a>
+    <a class="btn-ghost" href="https://github.com/tonyWu0322" target="_blank" rel="noopener">GitHub ↗</a>
+    <button class="theme-toggle" id="themeToggle" aria-label="切换主题">
+      <span class="theme-icon" data-theme-icon>◐</span>
+    </button>
+  </nav>
+ </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <p class="eyebrow" id="heroRole">独立开发者</p>
+    <h1 id="heroName">Tony Wu</h1>
+    <p class="tagline" id="heroTagline"></p>
+    <p class="bio" id="heroBio"></p>
+    <div class="hero-actions">
+      <a class="btn" href="#projects">看看项目</a>
+      <a class="btn-ghost" id="heroGithub" href="https://github.com/tonyWu0322" target="_blank" rel="noopener">GitHub 主页 ↗</a>
+    </div>
+    <ul class="stats" id="heroStats"></ul>
+  </section>
+
+  <section id="projects" class="section">
+    <div class="section-head">
+      <h2>项目</h2>
+      <p class="section-sub">全部开源，可直接 clone、build、run。</p>
+    </div>
+    <div class="grid" id="projectGrid"></div>
+  </section>
+
+  <section id="lab" class="section">
+    <div class="section-head">
+      <h2>实验</h2>
+      <p class="section-sub">还在折腾中的小东西，暂时没有开源。</p>
+    </div>
+    <ul class="lab-list" id="labList"></ul>
+  </section>
+
+  <section id="about" class="section about">
+    <div class="section-head"><h2>关于</h2></div>
+    <div class="about-grid">
+      <div class="card about-card">
+        <h3>这个站点</h3>
+        <p>本站由一台 1 核 2G 的阿里云服务器托管，Nginx + 自建静态服务，没有第三方 CDN 和埋点。主页源码同样开源。</p>
+      </div>
+      <div class="card about-card">
+        <h3>怎么合作</h3>
+        <p>看到 bug、想要新功能，或者想聊聊 AI 辅助开发，欢迎开 issue 或直接邮件。</p>
+        <p class="mono" id="contactEmail">1175116595@qq.com</p>
+      </div>
+      <div class="card about-card">
+        <h3>技术栈</h3>
+        <p>Python · Kotlin · TypeScript · FastAPI · Flask · Compose · SQLite · PostgreSQL · Nginx · Docker</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>© <span id="year"></span> Tony Wu · 站址 <span class="mono" id="siteUrl"></span></p>
+  <p class="muted">本站不使用 Cookie、不做用户追踪。</p>
+</footer>
+
+<script src="assets/data.js"></script>
+<script src="assets/main.js"></script>
+</body>
+</html>
