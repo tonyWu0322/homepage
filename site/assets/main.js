@@ -46,13 +46,6 @@
     if (a) a.href = p.links.github;
   }
 
-  const stats = $("#heroStats");
-  if (stats && p.stats) {
-    stats.innerHTML = p.stats
-      .map((s) => `<li><strong>${s.value}</strong><span>${s.label}</span></li>`)
-      .join("");
-  }
-
   const grid = $("#projectGrid");
   if (grid && window.PROJECTS) {
     grid.innerHTML = window.PROJECTS.map((item) => {
@@ -83,22 +76,6 @@
         </article>`;
     }).join("");
   }
-
-  const lab = $("#labList");
-  if (lab && window.LAB) {
-    lab.innerHTML = window.LAB
-      .map((x) => `<li><b>${x.name}</b><span>${x.desc}</span></li>`)
-      .join("");
-  }
-
-  // ---------- 卡片光晕跟随 ----------
-  document.querySelectorAll(".card").forEach((card) => {
-    card.addEventListener("pointermove", (e) => {
-      const r = card.getBoundingClientRect();
-      card.style.setProperty("--mx", `${e.clientX - r.left}px`);
-      card.style.setProperty("--my", `${e.clientY - r.top}px`);
-    });
-  });
 
   // ---------- 页脚 ----------
   const year = $("#year");

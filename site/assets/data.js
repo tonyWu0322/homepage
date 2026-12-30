@@ -6,16 +6,11 @@ const PROFILE = {
   handle: "tonyWu0322",
   role: "独立开发者 · AI 工具爱好者",
   tagline: "把想到的小东西真的做出来。",
-  bio: "喜欢用 AI 写工具：从命令行小脚本到安卓 App，从 PDF 图书馆到论文信息流。这里放着我开源的项目，以及一些还没开源的实验。",
+  bio: "喜欢用 AI 写工具：从命令行小脚本到安卓 App，从 PDF 图书馆到日语阅读器。这里放着我开源的项目。",
   links: {
     github: "https://github.com/tonyWu0322",
     site: "https://gensh.red"
-  },
-  stats: [
-    { label: "开源项目", value: "5" },
-    { label: "自建服务器", value: "1C2G" },
-    { label: "每月 LLM 预算", value: "€0" }
-  ]
+  }
 };
 
 const PROJECTS = [
@@ -69,40 +64,11 @@ const PROJECTS = [
     glyph: "❝",
     links: { github: "https://github.com/tonyWu0322/quote_fixer" }
   },
-  {
-    slug: "acl-flow",
-    name: "acl-flow",
-    desc: "计算语言学论文信息流：把 ACL Anthology 的论文改写成中文导读 —— 顶部速览卡片、原文与解读交替的对话体、底部读者评论区。",
-    tags: ["Python", "LLM 流水线", "PWA", "TWA"],
-    status: "已上线",
-    accent: "#3b82f6",
-    glyph: "ACL",
-    links: { site: "https://acl-flow.gensh.red" }
-  },
-  {
-    slug: "parabasis",
-    name: "Parabasis / Genshred",
-    desc: "最早的两个项目：绘本工坊与原神文本解析。正在做性能优化与架构重构，准备复活。",
-    tags: ["Flask", "React", "PostgreSQL", "Nginx"],
-    status: "复活中",
-    accent: "#64748b",
-    glyph: "P",
-    links: {}
-  }
+,
+
 ];
 
-const LAB = [
-  { name: "CycleSync", desc: "骑行与训练记录的可视化面板" },
-  { name: "seat-cards", desc: "活动席卡与座位图生成工具" },
-  { name: "qr-cleanup", desc: "批量去重 / 清理二维码图片" },
-  { name: "PileOverflow", desc: "把散乱笔记沉淀成结构化知识栈" },
-  { name: "NoteQuest", desc: "带关卡的学习笔记应用" },
-  { name: "websense", desc: "浏览器端网页规则与自动化的扩展" },
-  { name: "FudanFinder", desc: "课程与信息的自动检索工具" },
-  { name: "ATTD", desc: "数据表驱动的任务追踪工具" }
-];
 
 // 经典脚本里的 const 不会挂到 window，这里显式导出给 main.js
 window.PROFILE = PROFILE;
 window.PROJECTS = PROJECTS;
-window.LAB = LAB;
