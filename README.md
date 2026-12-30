@@ -72,6 +72,15 @@ bash deploy/deploy.sh --refresh  # 顺带重新采集项目与统计
 服务器侧：`/var/www/home` 通过 compose 里的 bind mount 挂进 nginx 容器，
 容器内路径 `/usr/share/nginx/html`。
 
+## 每天自动更新
+
+```bash
+bash tools/install_cron.sh          # 装定时任务：每天 04:23 刷新并发布
+bash tools/install_cron.sh --remove # 取消
+```
+
+定时任务做的事：扫描项目 → 导出「省下的钱」→ 构建 → 上传到服务器。
+
 ## 项目清单怎么来的
 
 `tools/collect_projects.py` 会：
@@ -79,6 +88,8 @@ bash deploy/deploy.sh --refresh  # 顺带重新采集项目与统计
 1. 扫描 `tools/sources.json` 里配置的本机目录与服务器目录（通过 ssh）；
 2. 找出其中的 git 仓库，读 README 第一段作为简介；
 3. 调 GitHub API 补上 star、语言、topics、license（离线时自动跳过，不影响其它字段）；
+   优先用已登录的 `gh` CLI（限额 5000/小时），没有则退回匿名 API 并用本地缓存。
+   私有仓库默认不上主页（GitHub 链接也不会出现在页面上）。
 4. 只保留**公开**的仓库，写进 `data/projects.json`。
 
 项目简介优先用你自己写在 `content/projects/<名字>.md` 里的版本；
@@ -89,13 +100,14 @@ bash deploy/deploy.sh --refresh  # 顺带重新采集项目与统计
 ```json
 {
   "local":  [{ "path": "~/Projects" }],
-  "remote": [{ "host": "Genshin_Paid", "path": "/root/Projects" }],
+  "remote": [{ "host": "Genshin_Paid", "paths": ["/root/Projects", "/root/genshred/parabasis"] }],
   "exclude": ["homepage"],
-  "include": []
+  "include": ["parabasis"]
 }
 ```
 
-`exclude` 是要忽略的目录名；`include` 是「即使没公开也要显示」的目录名。
+`exclude` 是要忽略的目录名；`include` 是「即使没公开也要显示」的目录名（比如只跑在自己
+服务器上的项目）。远程那台机器上的仓库，卡片上会带一个「服务器」标记。
 
 ## 省钱小票的数据
 

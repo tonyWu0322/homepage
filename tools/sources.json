@@ -3,7 +3,10 @@
     { "path": "~/Projects" }
   ],
   "remote": [
-    { "host": "Genshin_Paid", "path": "/root/Projects" }
+    { "host": "Genshin_Paid", "paths": ["/root/Projects", "/root/genshred/parabasis"] }
+  ],
+  "include": [
+    "parabasis"
   ],
   "exclude": [
     "homepage",

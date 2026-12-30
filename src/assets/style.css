@@ -140,7 +140,7 @@ html[data-theme="light"] .bg-orbs span { opacity: .18; }
 /* ---------- hero ---------- */
 .hero {
   max-width: var(--maxw); margin: 0 auto;
-  padding: 96px 24px 72px;
+  padding: 92px 24px 52px;
 }
 .eyebrow {
   margin: 0 0 10px; color: var(--accent);
@@ -154,14 +154,14 @@ html[data-theme="light"] .bg-orbs span { opacity: .18; }
 }
 .tagline { margin: 0 0 18px; font-size: clamp(19px, 2.6vw, 25px); font-weight: 500; }
 .bio { margin: 0 0 30px; max-width: 620px; color: var(--muted); font-size: 16.5px; }
-.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 46px; }
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
 
 .stats { list-style: none; display: flex; gap: 40px; padding: 0; margin: 0; flex-wrap: wrap; }
 .stats li strong { display: block; font-size: 26px; font-weight: 700; letter-spacing: -.5px; }
 .stats li span { color: var(--muted); font-size: 13.5px; }
 
 /* ---------- sections ---------- */
-.section { max-width: var(--maxw); margin: 0 auto; padding: 56px 24px; }
+.section { max-width: var(--maxw); margin: 0 auto; padding: 48px 24px; }
 .section-head { margin-bottom: 30px; }
 .section-head h2 { margin: 0 0 6px; font-size: 27px; letter-spacing: -.4px; }
 .section-sub { margin: 0; color: var(--muted); font-size: 15px; }

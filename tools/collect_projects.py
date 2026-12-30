@@ -19,6 +19,8 @@ import argparse
 import json
 import os
 import re
+import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -221,9 +223,29 @@ def first_paragraph(path):
     para = re.sub(r"[*_`]{1,3}", "", para)
     return re.sub(r"\s+", " ", para).strip()
 
+def describe(path, name):
+    origin = run(["git", "config", "--get", "remote.origin.url"], path)
+    branch = run(["git", "rev-parse", "--abbrev-ref", "HEAD"], path)
+    date = run(["git", "log", "-1", "--format=%cI"], path)
+    readme = ""
+    for candidate in ("README.md", "readme.md", "README.rst", "README"):
+        full = os.path.join(path, candidate)
+        if os.path.isfile(full):
+            readme = first_paragraph(full)
+            if readme:
+                break
+    return {
+        "name": name, "path": path, "origin": origin, "branch": branch,
+        "last_commit": date, "readme": readme,
+    }
+
 out = []
 for root in roots:
     if not os.path.isdir(root):
+        continue
+    if os.path.isdir(os.path.join(root, ".git")):
+        # 路径本身就是一个仓库
+        out.append(describe(root, os.path.basename(root.rstrip("/"))))
         continue
     for name in sorted(os.listdir(root)):
         path = os.path.join(root, name)
@@ -231,31 +253,33 @@ for root in roots:
             continue
         if not os.path.isdir(os.path.join(path, ".git")):
             continue
-        origin = run(["git", "config", "--get", "remote.origin.url"], path)
-        branch = run(["git", "rev-parse", "--abbrev-ref", "HEAD"], path)
-        date = run(["git", "log", "-1", "--format=%cI"], path)
-        readme = ""
-        for candidate in ("README.md", "readme.md", "README.rst", "README"):
-            full = os.path.join(path, candidate)
-            if os.path.isfile(full):
-                readme = first_paragraph(full)
-                if readme:
-                    break
-        out.append({
-            "name": name, "path": path, "origin": origin, "branch": branch,
-            "last_commit": date, "readme": readme,
-        })
+        out.append(describe(path, name))
 print(json.dumps(out))
 """
 
 
-def scan_remote(host: str, root: str, timeout: int = 90) -> list[Repo]:
-    script = "python3 -c %s %s" % (
-        subprocess.list2cmdline([REMOTE_SCRIPT]),
-        subprocess.list2cmdline([json.dumps([root])]),
-    )
-    out = run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", host, script], timeout=timeout)
+def scan_remote(host: str, roots: list[str], timeout: int = 120) -> list[Repo]:
+    # 脚本走 stdin 传过去，避免多行代码被远端 shell 当成命令替换解析
+    cmd = [
+        "ssh",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=10",
+        host,
+        f"python3 - {shlex.quote(json.dumps(roots))}",
+    ]
+    try:
+        proc = subprocess.run(
+            cmd, input=REMOTE_SCRIPT, capture_output=True, text=True, timeout=timeout, check=False
+        )
+    except (subprocess.TimeoutExpired, OSError):
+        print(f"  ! {host}: 连接超时或失败，跳过", file=sys.stderr)
+        return []
+    out = (proc.stdout or "").strip()
     if not out:
+        if proc.stderr:
+            print(f"  ! {host}: {proc.stderr.strip().splitlines()[-1][:120]}", file=sys.stderr)
         return []
     try:
         raw = json.loads(out)
@@ -281,15 +305,55 @@ def scan_remote(host: str, root: str, timeout: int = 90) -> list[Repo]:
 # GitHub API
 # --------------------------------------------------------------------------- #
 
-def github_repo(owner: str, repo: str, cache: dict) -> dict | None:
-    """查 GitHub 上的仓库信息；404 说明不是公开仓库或已不存在。"""
+def gh_available() -> bool:
+    return shutil.which("gh") is not None
+
+
+def github_repo(owner: str, repo: str, cache: dict) -> tuple[dict | None, bool | None]:
+    """查 GitHub 上的仓库信息。
+
+    优先用已登录的 `gh` CLI（带 token，限额 5000/小时，也能分清公开/私有）；
+    没有 gh 时退回匿名 API（60/小时，此时只靠缓存）。
+
+    返回 (data, found)：
+        found = True  → 仓库存在（可能是私有，private 字段会告诉我们）
+        found = False → 404：仓库不存在
+        found = None  → 网络不通 / 被限流，用缓存里的旧数据
+    """
     key = f"{owner}/{repo}"
+    cached = cache.get(key)
+    if cached and cached.get("missing"):
+        return None, False
+
+    if gh_available():
+        try:
+            proc = subprocess.run(
+                ["gh", "api", f"repos/{owner}/{repo}"],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+        except (subprocess.TimeoutExpired, OSError):
+            return (cached.get("data") if cached else None), None
+        if proc.returncode == 0:
+            try:
+                data = json.loads(proc.stdout)
+            except json.JSONDecodeError:
+                return (cached.get("data") if cached else None), None
+            cache[key] = {"etag": "", "data": data}
+            return data, True
+        if "404" in proc.stderr or "Not Found" in proc.stderr:
+            cache[key] = {"missing": True}
+            return None, False
+        return (cached.get("data") if cached else None), None
+
+    # 没有 gh：匿名 API + ETag 缓存
     url = f"https://api.github.com/repos/{owner}/{repo}"
     headers = {
         "Accept": "application/vnd.github+json",
         "User-Agent": "homepage-project-collector",
     }
-    cached = cache.get(key)
     if cached and cached.get("etag"):
         headers["If-None-Match"] = cached["etag"]
     try:
@@ -297,16 +361,16 @@ def github_repo(owner: str, repo: str, cache: dict) -> dict | None:
         with urllib.request.urlopen(req, timeout=15) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             cache[key] = {"etag": resp.headers.get("ETag", ""), "data": data}
-            return data
+            return data, True
     except urllib.error.HTTPError as err:
         if err.code == 304 and cached:
-            return cached["data"]
+            return cached["data"], True
         if err.code == 404:
-            cache.pop(key, None)
-            return None
-        return None
+            cache[key] = {"missing": True}
+            return None, False
+        return (cached.get("data") if cached else None), None
     except (urllib.error.URLError, TimeoutError, OSError):
-        return cached.get("data") if cached else None
+        return (cached.get("data") if cached else None), None
 
 
 def parse_github_url(url: str) -> tuple[str, str] | None:
@@ -357,9 +421,9 @@ def main() -> int:
 
     for entry in conf.get("remote", []):
         host = entry["host"]
-        root = entry.get("path", "~/Projects")
-        print(f"扫描远程 {host}:{root}")
-        repos.extend(scan_remote(host, root))
+        roots = entry.get("paths") or ([entry["path"]] if entry.get("path") else [])
+        print(f"扫描远程 {host}:{', '.join(roots)}")
+        repos.extend(scan_remote(host, roots))
 
     # 按路径去重
     unique: dict[str, Repo] = {}
@@ -376,12 +440,20 @@ def main() -> int:
             continue
         owner_repo = parse_github_url(repo.origin)
         info = None
+        found = None
         if owner_repo:
             owner, name = owner_repo
-            info = github_repo(owner, name, cache)
-        published = info is not None and not info.get("private")
+            info, found = github_repo(owner, name, cache)
+        published = False
+        if owner_repo and found is not False:
+            published = True
+        if found is False:
+            # 仓库不是公开的（404）：不显示它的 GitHub 链接
+            owner_repo = None
         if info is not None and info.get("private"):
-            continue
+            # 私有仓库：默认不上主页（写进 sources.json 的 include 可以破例）
+            published = False
+            owner_repo = None
         if not published and repo.name.lower() not in include:
             # 没有公开的 GitHub 仓库 → 默认不上主页（需要的话写进 sources.json 的 include）
             continue
@@ -409,9 +481,9 @@ def main() -> int:
                 tags.append(lang)
 
         links = {}
-        if owner_repo:
+        if owner_repo and found is not False:
             links["github"] = f"https://github.com/{owner_repo[0]}/{owner_repo[1]}"
-        if stats["homepage"]:
+        if stats["homepage"] and stats["homepage"].rstrip("/") != links.get("github", "").rstrip("/"):
             links["site"] = stats["homepage"]
 
         projects.append(
@@ -436,12 +508,20 @@ def main() -> int:
     # 同一个 GitHub 仓库可能在本机有多份拷贝（备份目录等），只留一份
     deduped: dict[str, dict] = {}
     for project in projects:
-        key = project["links"].get("github") or f"path:{project['path']}"
-        if key in deduped:
-            if len(project["path"]) < len(deduped[key]["path"]):
-                deduped[key] = project
+        key = project["links"].get("github") or f"name:{project['name'].lower()}"
+        current = deduped.get(key)
+        if current is None:
+            deduped[key] = project
             continue
-        deduped[key] = project
+        # 保留信息更全的那份（公开仓库 > 私有；同条件下优先服务器上的那份）
+        def score(item: dict) -> tuple:
+            return (
+                1 if item["links"].get("github") else 0,
+                1 if item.get("published") else 0,
+                1 if item.get("source") == "server" else 0,
+            )
+        if score(project) > score(current):
+            deduped[key] = project
     projects = list(deduped.values())
 
     projects.sort(key=lambda p: (p["source"] != "local", p["name"].lower()))
