@@ -70,9 +70,8 @@ links:
 {{project_cards}}
 ```
 
-卡片会自动列出 `data/projects.json` 里的项目——也就是你本机和服务器上
-**公开**的 git 仓库。想给某个项目写长介绍，就在 `content/projects/` 下
-新建一个同名 `.md`：
+卡片**完全由手写文件决定**：`content/projects/` 下每个 `.md` 就是一张卡片，
+写一个项目就新建一个同名 `.md`：
 
 ```markdown
 ---
@@ -82,6 +81,7 @@ tags: [Kotlin, Android]
 accent: "#8b5cf6"
 glyph: "あ"
 order: 10
+status: 开源
 links:
   github: https://github.com/tonyWu0322/PurpleNote
 ---
@@ -92,6 +92,17 @@ links:
 ```
 
 有内容页的项目会多一个「详情 →」按钮，指向 `/projects/PurpleNote/`。
+
+`status` 可以写「开源」「自建」等；`order` 决定卡片顺序。
+链接文字默认是「GitHub ↗」，想改就加 `link_labels`：
+
+```markdown
+link_labels:
+  github: 插件仓库 ↗
+```
+
+服务器上跑着、但没开源的服务，同样可以写一个 `.md`（`status: 自建`），
+或者写在「自建服务」板块里。
 
 ## 省钱小票
 

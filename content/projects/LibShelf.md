@@ -1,7 +1,7 @@
 ---
 name: LibShelf
 desc: 私人 PDF 图书馆：把散落多盘的图书类 PDF 自动分类入库，做成可检索、可阅读、可打标的图书馆。源文件只读，操作全在备份副本上进行。
-tags: [Python, FastAPI, SQLite, pdf.js]
+tags: [PDF, 图书馆, 本地优先]
 accent: "#f59e0b"
 glyph: "▤"
 order: 30

@@ -7,10 +7,9 @@
     content/meta.md            站点标题、描述
     content/hero.md            首页顶部
     content/<section>.md       各个板块（按 front-matter 的 order 排序）
-    content/projects/*.md      单个项目的详情页（可选）
+    content/projects/*.md      每个项目的详情页（可选）
 
 数据来源（自动生成，通常不用手改）：
-    data/projects.json         本机 + 服务器上的开源项目清单
     data/savings.json          pi 会话日志统计出的「省下的钱」
 
 正文里可以写两个占位符，构建时会被替换成对应组件：
@@ -92,62 +91,26 @@ def strip_wrapper(html_text: str, token: str) -> str:
 # 项目
 # --------------------------------------------------------------------------- #
 
-def collect_projects() -> list[dict]:
-    """自动收集的项目 + 手工写的内容页，按「有详情页的优先」排序。"""
-    collected = load_json(DATA / "projects.json", {"projects": []}).get("projects", [])
-
-    pages: dict[str, dict] = {}
-    page_dir = CONTENT / "projects"
-    if page_dir.is_dir():
-        for path in sorted(page_dir.glob("*.md")):
-            meta, body = parse_doc(path)
-            slug = path.stem
-            meta["slug"] = slug
-            meta["body"] = body
-            meta["hasPage"] = True
-            pages[slug.lower()] = meta
-
+def read_projects() -> list[dict]:
+    """项目只来自 content/projects/*.md——每个文件一个项目，人写。"""
     projects: list[dict] = []
-    seen: set[str] = set()
-
-    def merge(base: dict, page: dict | None) -> dict:
-        merged = dict(base)
-        if page:
-            for key in ("name", "desc", "tags", "accent", "glyph", "status", "links", "order", "link_labels"):
-                if key in page and page[key] is not None:
-                    merged[key] = page[key]
-            merged["slug"] = page["slug"]
-            merged["hasPage"] = True
-            merged["body"] = page.get("body", "")
-        return merged
-
-    # 有内容页的先来（顺序由 front-matter 的 order 决定）
-    for slug, page in pages.items():
-        base = next((p for p in collected if p["slug"].lower() == slug), {})
-        project = merge(base, page)
-        project.setdefault("slug", slug)
-        project.setdefault("name", page.get("name", slug))
-        project.setdefault("desc", "")
-        project.setdefault("tags", [])
-        project.setdefault("links", {})
-        project.setdefault("accent", "#7c9cff")
-        project.setdefault("glyph", project["name"][:1])
-        project.setdefault("stats", {})
-        projects.append(project)
-        seen.add(slug.lower())
-
-    # 其余自动收集到的
-    for base in collected:
-        slug = base.get("slug", "").lower()
-        if slug in seen:
-            continue
-        project = merge(base, None)
-        project.setdefault("hasPage", False)
-        project.setdefault("body", "")
-        projects.append(project)
-        seen.add(slug)
-
-    projects.sort(key=lambda p: (0 if p.get("hasPage") else 1, p.get("order", 999), p["name"].lower()))
+    page_dir = CONTENT / "projects"
+    if not page_dir.is_dir():
+        return projects
+    for path in sorted(page_dir.glob("*.md")):
+        meta, body = parse_doc(path)
+        meta["slug"] = path.stem
+        meta["body"] = body
+        meta["hasPage"] = True
+        meta.setdefault("name", path.stem)
+        meta.setdefault("desc", "")
+        meta.setdefault("tags", [])
+        meta.setdefault("links", {})
+        meta.setdefault("accent", "#7c9cff")
+        meta.setdefault("glyph", str(meta["name"])[:1])
+        meta.setdefault("status", "开源")
+        projects.append(meta)
+    projects.sort(key=lambda p: (p.get("order", 999), str(p["name"]).lower()))
     return projects
 
 
@@ -171,18 +134,8 @@ def render_cards(projects: list[dict]) -> str:
                 f'{html.escape(str(labels.get("site", "在线 ↗")))}</a>'
             )
 
-        stats = project.get("stats", {}) or {}
-        meta_bits = []
-        if stats.get("stars") is not None:
-            meta_bits.append(f'<span class="pm">★ {stats["stars"]}</span>')
-        if stats.get("language"):
-            meta_bits.append(f'<span class="pm">{html.escape(str(stats["language"]))}</span>')
-        if project.get("source") == "server":
-            meta_bits.append('<span class="pm pm-server">服务器</span>')
-        meta = f'<div class="card-meta">{"".join(meta_bits)}</div>' if meta_bits else ""
-
         accent = html.escape(str(project.get("accent", "#7c9cff")))
-        glyph = html.escape(str(project.get("glyph", project["name"][:1])))
+        glyph = html.escape(str(project.get("glyph", str(project["name"])[:1])))
         cards.append(
             f"""      <article class="card" style="--pc:{accent}">
         <div class="card-head">
@@ -193,7 +146,6 @@ def render_cards(projects: list[dict]) -> str:
           </div>
         </div>
         <p class="desc">{html.escape(str(project.get("desc", "")))}</p>
-        {meta}
         <div class="tags">{tags}</div>
         <div class="card-links">{"".join(links)}</div>
       </article>"""
@@ -220,58 +172,53 @@ def render_savings(data: dict) -> str:
     latest = months[-1]
     totals = data.get("totals", {})
 
-    # 近 6 个月的柱状图（纯 SVG，构建期生成，不依赖 JS）
+    # 近 6 个月的小柱状图（纯 SVG，构建期生成，不依赖 JS）
     recent = months[-6:]
     values = [max(m["saved"], 0) for m in recent]
     peak = max(values) or 1
-    width, height, gap = 320, 84, 18
-    bar_w = (width - gap * (len(recent) - 1)) / max(len(recent), 1)
+    width, height = 320, 54
+    bar_w, gap = 14, 22
+    plot_h = 36
     bars = []
     for index, (month, value) in enumerate(zip(recent, values)):
-        bar_h = max((value / peak) * (height - 26), 3)
+        bar_h = max((value / peak) * plot_h, 2)
         x = index * (bar_w + gap)
-        y = height - 22 - bar_h
+        y = height - 14 - bar_h
         label = month["month"][2:]          # 2026-07 -> 26-07
         bars.append(
-            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar_w:.1f}" height="{bar_h:.1f}" rx="4" '
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar_w}" height="{bar_h:.1f}" rx="2" '
             f'class="bar{" bar-now" if index == len(recent) - 1 else ""}"/>'
-            f'<text x="{x + bar_w / 2:.1f}" y="{height - 4}" class="blabel">{label}</text>'
+            f'<text x="{x + bar_w / 2:.1f}" y="{height - 3}" class="blabel">{label}</text>'
         )
+    baseline_y = height - 14
     chart = (
-        f'<svg class="ticket-chart" viewBox="0 0 {width} {height}" role="img" '
+        f'<svg class="ledger-chart" viewBox="0 0 {width} {height}" role="img" '
         f'aria-label="近 {len(recent)} 个月每月省下的钱">'
+        f'<line class="bline" x1="0" y1="{baseline_y}" x2="{width}" y2="{baseline_y}"/>'
         f'{"".join(bars)}</svg>'
     )
 
-    source_lines = []
-    for source in latest.get("sources", []):
-        source_lines.append(
-            f'<li><span>{html.escape(str(source["name"]))}'
-            f'<em>{html.escape(str(source.get("actualCostLabel", "")))}</em></span>'
-            f'<b>{money(source["saved"], currency)}</b></li>'
-        )
-
+    source_text = " · ".join(
+        f'{html.escape(str(source["name"]))} {money(source["saved"], currency)}'
+        for source in latest.get("sources", [])
+    )
     updated = data.get("generatedAt", "")[:10]
-    month_label = latest["month"]
 
-    return f"""    <div class="ticket">
-      <div class="ticket-head">
-        <span class="ticket-title">API 支出对照</span>
-        <span class="ticket-period">{month_label}</span>
-      </div>
-      <div class="ticket-amount"><i>{currency}</i>{latest["saved"]:,.2f}</div>
-      <p class="ticket-note">这个月到目前为止：直接买 API 约 {money(latest["directCost"], currency)}，
-        实际只花了 {money(latest["actualCost"], currency)}。</p>
+    return f"""    <div class="ledger">
+      <p class="ledger-head">
+        <span>{latest["month"]}</span>
+        <span>直接买 API {money(latest["directCost"], currency)} · 实际支出 {money(latest["actualCost"], currency)}</span>
+      </p>
+      <p class="ledger-big">省下 <b>{money(latest["saved"], currency)}</b></p>
       {chart}
-      <ul class="ticket-lines">
+      <ul class="ledger-lines">
         <li><span>直接买 API（等效）<em>按官方价目表折算</em></span><b>{money(latest["directCost"], currency)}</b></li>
         <li><span>实际支出<em>订阅月费 / 免费额度</em></span><b>{money(latest["actualCost"], currency)}</b></li>
-        <li class="ticket-saved"><span>省下</span><b>{money(latest["saved"], currency)}</b></li>
       </ul>
-      {('<ul class="ticket-sources">' + "".join(source_lines) + '</ul>') if source_lines else ''}
-      <p class="ticket-foot">
-        共 {totals.get("months", len(months))} 个月、累计省下 {money(totals.get("saved", 0), currency)}；
-        数据来自本机 pi 会话日志{('，更新于 ' + updated) if updated else ''}。
+      <p class="ledger-foot">
+        {source_text}
+        {' · ' if source_text else ''}共 {totals.get("months", len(months))} 个月累计省 {money(totals.get("saved", 0), currency)}
+        {'，更新于 ' + updated if updated else ''}
       </p>
     </div>"""
 
@@ -292,7 +239,7 @@ def main() -> int:
 
     meta, _ = parse_doc(CONTENT / "meta.md")
     hero_meta, hero_body = parse_doc(CONTENT / "hero.md")
-    projects = collect_projects()
+    projects = read_projects()
     savings = load_json(DATA / "savings.json", {})
 
     # ---- 顶部导航 ----

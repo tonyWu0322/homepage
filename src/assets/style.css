@@ -199,13 +199,7 @@ html[data-theme="light"] .bg-orbs span { opacity: .18; }
   display: inline-block; margin-top: 4px; padding: 2px 9px; border-radius: 999px;
   font-size: 11.5px; color: var(--muted); border: 1px solid var(--border);
 }
-.card p.desc { margin: 0 0 12px; color: var(--muted); font-size: 14.6px; }
-.card-meta { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.card-meta .pm { font-size: 11.8px; color: var(--muted); opacity: .85; }
-.card-meta .pm-server {
-  padding: 1px 7px; border-radius: 6px; border: 1px solid var(--border);
-  color: color-mix(in srgb, var(--accent) 75%, var(--text));
-}
+.card p.desc { margin: 0 0 16px; color: var(--muted); font-size: 14.6px; }
 .tags { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 16px; }
 .tags span {
   font-size: 11.8px; padding: 3px 9px; border-radius: 7px;
@@ -234,62 +228,38 @@ html[data-theme="light"] .bg-orbs span { opacity: .18; }
 .lab-list li b { font-weight: 600; }
 .lab-list li span { color: var(--muted); font-size: 13.5px; }
 
-/* ---------- 省钱小票 ---------- */
-.ticket {
-  max-width: 520px;
-  margin: 4px 0 0;
-  padding: 24px 26px 20px;
-  background: var(--bg-soft);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
-  position: relative;
+/* ---------- 省钱小票（极简账本，融入正文） ---------- */
+.ledger { max-width: 520px; margin: 6px 0 0; }
+.ledger-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+  margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.ledger-big {
+  margin: 0 0 4px; font-size: 15px; color: var(--muted);
+}
+.ledger-big b {
+  color: var(--text); font-weight: 600; font-size: 26px; letter-spacing: -.4px;
+  font-variant-numeric: tabular-nums; margin-left: 2px;
+}
+.ledger-chart { width: 320px; max-width: 100%; height: auto; display: block; margin: 14px 0 16px; }
+.ledger-chart .bar { fill: color-mix(in srgb, var(--muted) 45%, transparent); }
+.ledger-chart .bar-now { fill: color-mix(in srgb, var(--text) 62%, transparent); }
+.ledger-chart .bline { stroke: var(--border); stroke-width: 1; }
+.ledger-chart .blabel { fill: var(--muted); font-size: 8px; text-anchor: middle; opacity: .55; }
+.ledger-lines { list-style: none; margin: 0; padding: 0; }
+.ledger-lines li {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  padding: 6px 0; border-bottom: 1px dashed var(--border);
+  font-size: 13.5px; color: var(--muted);
+}
+.ledger-lines li span { display: flex; flex-direction: column; }
+.ledger-lines li em { font-style: normal; font-size: 11px; opacity: .65; }
+.ledger-lines li b { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+.ledger-foot {
+  margin: 12px 0 0; font-size: 12px; color: var(--muted); opacity: .8;
   font-variant-numeric: tabular-nums;
 }
-.ticket::before, .ticket::after {
-  content: ""; position: absolute; top: 76%; width: 14px; height: 14px;
-  border-radius: 50%; background: var(--bg);
-  border: 1px solid var(--border);
-}
-.ticket::before { left: -8px; border-right-color: transparent; border-top-color: transparent; }
-.ticket::after { right: -8px; border-left-color: transparent; border-bottom-color: transparent; }
-.ticket-head {
-  display: flex; align-items: baseline; justify-content: space-between;
-  padding-bottom: 10px; border-bottom: 1px dashed var(--border);
-}
-.ticket-title { font-size: 13px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--muted); }
-.ticket-period { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; color: var(--muted); }
-.ticket-amount {
-  margin: 16px 0 6px; font-size: 46px; font-weight: 700; letter-spacing: -1.6px;
-  color: var(--text); line-height: 1;
-}
-.ticket-amount i { font-style: normal; font-size: 24px; margin-right: 4px; color: var(--muted); }
-.ticket-note { margin: 0 0 16px; font-size: 13.6px; color: var(--muted); }
-.ticket-chart { width: 100%; height: auto; margin: 4px 0 14px; display: block; }
-.ticket-chart .bar { fill: color-mix(in srgb, var(--accent) 38%, transparent); }
-.ticket-chart .bar-now { fill: var(--accent); }
-.ticket-chart .blabel { fill: var(--muted); font-size: 9px; text-anchor: middle; opacity: .75; }
-.ticket-lines { list-style: none; margin: 0; padding: 0; }
-.ticket-lines li {
-  display: flex; align-items: baseline; justify-content: space-between;
-  gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--border);
-  font-size: 14px;
-}
-.ticket-lines li span { color: var(--muted); display: flex; flex-direction: column; }
-.ticket-lines li em { font-style: normal; font-size: 11.5px; opacity: .7; }
-.ticket-lines li b { font-weight: 600; font-size: 15px; }
-.ticket-saved { border-bottom: none !important; padding-top: 12px !important; }
-.ticket-saved span, .ticket-saved b { color: var(--accent) !important; font-weight: 700; }
-.ticket-saved b { font-size: 19px !important; }
-.ticket-sources { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.ticket-sources li {
-  display: flex; align-items: baseline; gap: 8px;
-  padding: 5px 11px; border: 1px solid var(--border); border-radius: 999px;
-  font-size: 12.5px; color: var(--muted); background: var(--card);
-}
-.ticket-sources li em { font-style: normal; opacity: .7; }
-.ticket-sources li b { color: var(--text); font-weight: 600; }
-.ticket-foot { margin: 16px 0 0; font-size: 12.5px; color: var(--muted); opacity: .8; }
 
 /* ---------- 项目详情页 ---------- */
 .project-page { max-width: var(--maxw); margin: 0 auto; padding: 56px 24px 40px; }

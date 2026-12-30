@@ -1,7 +1,7 @@
 ---
 name: PurpleNote
 desc: 面向日语学习者的开源安卓阅读器：EPUB 阅读、汉字振假名注音、N5–N1 语法与词汇高亮、AI 上下文精读。
-tags: [Kotlin, Android, Compose, EPUB]
+tags: [Android, EPUB, 日语, 词典]
 accent: "#8b5cf6"
 glyph: "あ"
 order: 10

@@ -1,7 +1,7 @@
 ---
 name: KDiary
 desc: 量价日记：把随时间变化的量记成 K 线，像看股票一样复盘自己的数据。分时 / 五日 / 日K / 周K / 月K 五档视图，自绘行情图表。
-tags: [Kotlin, Android, SQLite, 自绘图表]
+tags: [Android, K 线, 数据可视化]
 accent: "#22c55e"
 glyph: "K"
 order: 40

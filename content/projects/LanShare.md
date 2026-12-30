@@ -1,7 +1,7 @@
 ---
 name: LanShare
 desc: 局域网文件与文本传输：安卓端启动内置 HTTP 服务，其他设备扫码输入密码即可上传下载、互传便签。无账号、无云端。
-tags: [Kotlin, Android, HTTP, Web]
+tags: [Android, 局域网, 文件传输]
 accent: "#06b6d4"
 glyph: "⇄"
 order: 20

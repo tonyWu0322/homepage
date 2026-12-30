@@ -1,7 +1,7 @@
 ---
 name: quote_fixer
 desc: 修复 AI 输出文本里错误的引号，转成规范的中英文弯引号。Obsidian 插件与 Python CLI 共用同一套算法和用例集。
-tags: [Python, TypeScript, Obsidian, CLI]
+tags: [Obsidian, CLI, 文本处理]
 accent: "#ef4444"
 glyph: "❝"
 order: 50
