@@ -8,6 +8,8 @@ order: 60
 status: 自建
 links:
   github: https://github.com/tonyWu0322/Genshred
+link_labels:
+  github: 插件仓库 ↗
 ---
 
 ## 这是什么

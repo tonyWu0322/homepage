@@ -113,7 +113,7 @@ def collect_projects() -> list[dict]:
     def merge(base: dict, page: dict | None) -> dict:
         merged = dict(base)
         if page:
-            for key in ("name", "desc", "tags", "accent", "glyph", "status", "links", "order"):
+            for key in ("name", "desc", "tags", "accent", "glyph", "status", "links", "order", "link_labels"):
                 if key in page and page[key] is not None:
                     merged[key] = page[key]
             merged["slug"] = page["slug"]
@@ -157,12 +157,19 @@ def render_cards(projects: list[dict]) -> str:
         tags = "".join(f"<span>{html.escape(str(t))}</span>" for t in project.get("tags", [])[:6])
         links = []
         link_map = project.get("links", {}) or {}
+        labels = project.get("link_labels", {}) or {}
         if project.get("hasPage"):
             links.append(f'<a href="projects/{project["slug"]}/">详情 →</a>')
         if link_map.get("github"):
-            links.append(f'<a href="{html.escape(link_map["github"])}" target="_blank" rel="noopener">GitHub ↗</a>')
+            links.append(
+                f'<a href="{html.escape(link_map["github"])}" target="_blank" rel="noopener">'
+                f'{html.escape(str(labels.get("github", "GitHub ↗")))}</a>'
+            )
         if link_map.get("site"):
-            links.append(f'<a href="{html.escape(link_map["site"])}" target="_blank" rel="noopener">在线 ↗</a>')
+            links.append(
+                f'<a href="{html.escape(link_map["site"])}" target="_blank" rel="noopener">'
+                f'{html.escape(str(labels.get("site", "在线 ↗")))}</a>'
+            )
 
         stats = project.get("stats", {}) or {}
         meta_bits = []
