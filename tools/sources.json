@@ -1,0 +1,28 @@
+{
+  "local": [
+    { "path": "~/Projects" }
+  ],
+  "remote": [
+    { "host": "Genshin_Paid", "path": "/root/Projects" }
+  ],
+  "exclude": [
+    "homepage",
+    "legacy",
+    "atrust-fedora-fix",
+    "baidunetdisk-fedora",
+    "clash-verge-linux-fix",
+    "exe-on-fedora",
+    "outline-fedora-fix",
+    "pi-icu-fix",
+    "poster-fix",
+    "qr-cleanup",
+    "wecom-fedora",
+    "wine-dpi",
+    "zh-cn-office",
+    "moka-mention-ime-bridge"
+  ],
+  "github": {
+    "owner": "tonyWu0322",
+    "api": "https://api.github.com"
+  }
+}
