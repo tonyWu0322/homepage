@@ -114,6 +114,27 @@ link_labels:
 
 数字来自本机 pi 插件的用量统计，不用手写；正文里可以解释它是怎么算的。
 
+## 自建服务
+
+服务列表写在板块的 front-matter 里，正文里放一行占位符：
+
+```markdown
+---
+id: services
+title: 自建服务
+services:
+  - name: 主页
+    url: https://gensh.red
+    desc: 就是你正在看的这个
+    glyph: T
+    accent: "#7c9cff"
+---
+
+{{service_cards}}
+```
+
+每个服务会变成一张小卡片，和项目卡片同一套样式。`accent` 省略时用主题默认色。
+
 ## 能用的 Markdown 语法
 
 标题（`#`～`######`）、段落、列表（`-` / `1.`）、表格、代码块（``` 包裹）、
@@ -132,3 +153,4 @@ link_labels:
 - front-matter 里的字符串含冒号、括号或 `#` 时，用引号包起来更保险。
 - 文件名用小写英文短横线，例如 `reading-notes.md`。
 - 写完先本地看一眼：`cd public && python3 -m http.server 8899`。
+- 样式表带版本号（`style.css?v=xxxx`），改了 CSS 重新构建就会自动破缓存，不用手动清浏览器缓存。

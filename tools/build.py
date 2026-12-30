@@ -19,6 +19,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import re
@@ -114,6 +115,50 @@ def read_projects() -> list[dict]:
     return projects
 
 
+def asset_version() -> str:
+    """资源版本号：内容变了就变，用来绕开浏览器缓存。"""
+    digest = hashlib.sha1()
+    for path in sorted((SRC / "assets").glob("*")):
+        if path.is_file():
+            digest.update(path.read_bytes())
+    return digest.hexdigest()[:8]
+
+
+def render_services(services: list[dict]) -> str:
+    """自建服务：每个服务一张小卡片。"""
+    if not services:
+        return ""
+    cards = []
+    for service in services:
+        name = html.escape(str(service.get("name", "")))
+        desc = html.escape(str(service.get("desc", "")))
+        url = str(service.get("url", ""))
+        glyph = html.escape(str(service.get("glyph", str(service.get("name", ""))[:1])))
+        accent = html.escape(str(service.get("accent", "var(--accent)")))
+        tags = "".join(
+            f"<span>{html.escape(str(t))}</span>" for t in (service.get("tags") or [])[:4]
+        )
+        link = (
+            f'<a href="{html.escape(url)}" target="_blank" rel="noopener">{name} ↗</a>'
+            if url
+            else ""
+        )
+        cards.append(
+            f"""      <article class="card mini-card" style="--pc:{accent}">
+        <div class="card-head">
+          <div class="glyph glyph-sm">{glyph}</div>
+          <div>
+            <h3>{name}</h3>
+          </div>
+        </div>
+        <p class="desc">{desc}</p>
+        {f'<div class="tags">{tags}</div>' if tags else ''}
+        <div class="card-links">{link}</div>
+      </article>"""
+        )
+    return '<div class="grid grid-sm">\n' + "\n".join(cards) + "\n    </div>"
+
+
 def render_cards(projects: list[dict]) -> str:
     cards = []
     for project in projects:
@@ -176,21 +221,21 @@ def render_savings(data: dict) -> str:
     recent = months[-6:]
     values = [max(m["saved"], 0) for m in recent]
     peak = max(values) or 1
-    width, height = 320, 54
-    bar_w, gap = 14, 22
-    plot_h = 36
+    width, height = 260, 52
+    bar_w, gap = 13, 16
+    plot_h = 34
     bars = []
     for index, (month, value) in enumerate(zip(recent, values)):
         bar_h = max((value / peak) * plot_h, 2)
         x = index * (bar_w + gap)
-        y = height - 14 - bar_h
+        y = height - 12 - bar_h
         label = month["month"][2:]          # 2026-07 -> 26-07
         bars.append(
             f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar_w}" height="{bar_h:.1f}" rx="2" '
             f'class="bar{" bar-now" if index == len(recent) - 1 else ""}"/>'
-            f'<text x="{x + bar_w / 2:.1f}" y="{height - 3}" class="blabel">{label}</text>'
+            f'<text x="{x + bar_w / 2:.1f}" y="{height - 1}" class="blabel">{label}</text>'
         )
-    baseline_y = height - 14
+    baseline_y = height - 12
     chart = (
         f'<svg class="ledger-chart" viewBox="0 0 {width} {height}" role="img" '
         f'aria-label="近 {len(recent)} 个月每月省下的钱">'
@@ -204,15 +249,18 @@ def render_savings(data: dict) -> str:
     )
     updated = data.get("generatedAt", "")[:10]
 
-    return f"""    <div class="ledger">
-      <p class="ledger-head">
-        <span>{latest["month"]}</span>
-        <span>直接买 API {money(latest["directCost"], currency)} · 实际支出 {money(latest["actualCost"], currency)}</span>
-      </p>
-      <p class="ledger-big">省下 <b>{money(latest["saved"], currency)}</b></p>
+    return f"""    <div class="card mini-card ledger">
+      <div class="card-head">
+        <div class="glyph glyph-sm">¥</div>
+        <div>
+          <h3>这个月</h3>
+          <span class="status">{latest["month"]}</span>
+        </div>
+      </div>
+      <p class="ledger-big">{money(latest["saved"], currency)}</p>
       {chart}
       <ul class="ledger-lines">
-        <li><span>直接买 API（等效）<em>按官方价目表折算</em></span><b>{money(latest["directCost"], currency)}</b></li>
+        <li><span>直接买 API<em>按官方价目表折算</em></span><b>{money(latest["directCost"], currency)}</b></li>
         <li><span>实际支出<em>订阅月费 / 免费额度</em></span><b>{money(latest["actualCost"], currency)}</b></li>
       </ul>
       <p class="ledger-foot">
@@ -278,6 +326,11 @@ def main() -> int:
         if "{{savings_widget}}" in body_html:
             body_html = strip_wrapper(body_html, "{{savings_widget}}")
             body_html = body_html.replace("{{savings_widget}}", render_savings(savings))
+        if "{{service_cards}}" in body_html:
+            body_html = strip_wrapper(body_html, "{{service_cards}}")
+            body_html = body_html.replace(
+                "{{service_cards}}", render_services(section_meta.get("services", []) or [])
+            )
 
         subtitle = section_meta.get("subtitle", "")
         sub_html = f'<p class="section-sub">{html.escape(str(subtitle))}</p>' if subtitle else ""
@@ -326,6 +379,7 @@ def main() -> int:
             "HERO": hero,
             "SECTIONS": "\n".join(sections),
             "YEAR": str(datetime.now().year),
+            "VERSION": asset_version(),
             "GENERATED": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"),
         },
     )
@@ -359,8 +413,9 @@ def main() -> int:
                 "BODY": body_html,
                 "LINKS": "".join(links),
                 "ACCENT": html.escape(str(project.get("accent", "#7c9cff"))),
-                "GLYPH": html.escape(str(project.get("glyph", project["name"][:1]))),
+                "GLYPH": html.escape(str(project.get("glyph", str(project["name"])[:1]))),
                 "YEAR": str(datetime.now().year),
+                "VERSION": asset_version(),
             },
         )
         out_dir = PUBLIC / "projects" / project["slug"]
